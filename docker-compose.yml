@@ -1,0 +1,72 @@
+services:
+  sentiment-api:
+    image: datascientest/fastapi:1.0.0
+    container_name: sentiment_api_container
+    networks:
+      - exam-network
+    expose:
+      - "8000"
+
+  # Test d'Authentification (Alice, Bob, Clémentine)
+  test_auth:
+    build: ./test_auth
+    container_name: test_auth_container
+    environment:
+      - LOG=1
+      - API_ADDR=sentiment-api
+    volumes:
+      - ./logs/api_test.log:/app/api_test.log
+    networks:
+      - exam-network
+    depends_on:
+      - sentiment-api
+    entrypoint: ["sh", "-c"]
+    command: 
+      - >
+        python test_auth.py alice wonderland;
+        python test_auth.py bob builder;
+        python test_auth.py clementine mandarine
+
+  # Test d'Autorisation (Vérification v1 vs v2)
+  test_authorization:
+    build: ./test_authorization
+    container_name: test_authz_container
+    environment:
+      - LOG=1
+      - API_ADDR=sentiment-api
+    volumes:
+      - ./logs/api_test.log:/app/api_test.log
+    networks:
+      - exam-network
+    depends_on:
+      - sentiment-api
+    entrypoint: ["sh", "-c"]
+    command: 
+      - >
+        python test_authz.py alice wonderland v1/sentiment "test alice v1";
+        python test_authz.py alice wonderland v2/sentiment "test alice v2";
+        python test_authz.py bob builder v1/sentiment "test bob v1";
+        python test_authz.py bob builder v2/sentiment "test bob v2"
+
+  # Test de Contenu (Vérification de la prédiction NLP)
+  test_content:
+    build: ./test_content
+    container_name: test_content_container
+    environment:
+      - LOG=1
+      - API_ADDR=sentiment-api
+    volumes:
+      - ./logs/api_test.log:/app/api_test.log
+    networks:
+      - exam-network
+    depends_on:
+      - sentiment-api
+    entrypoint: ["sh", "-c"]
+    command: 
+      - >
+        python test_content.py alice wonderland v1/sentiment "life is beautiful";
+        python test_content.py alice wonderland v1/sentiment "that sucks"
+
+networks:
+  exam-network:
+    driver: bridge
